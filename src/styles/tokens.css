@@ -1,0 +1,205 @@
+:root {
+  /* Silk Neomorphic Design Tokens */
+  --primary: #6366f1;
+  --primary-hover: #5850ec;
+  --secondary: #6c6e7e;
+  --tertiary: #7c3aed;
+  
+  /* The "Clay" - Background & Surface color must match for Neomorphism */
+  --bg-dark: #e8eaf0;
+  --bg-card: #e8eaf0;
+  --surface: #e8eaf0;
+  
+  /* Text Styles */
+  --text-main: #2e3040;
+  --text-muted: #585a68;
+  --on-primary: #ffffff;
+  
+  /* Neomorphic Shadows */
+  --shadow-raised: 6px 6px 12px rgba(0, 0, 0, 0.08), -6px -6px 12px rgba(255, 255, 255, 0.6);
+  --shadow-inset: inset 4px 4px 8px rgba(0, 0, 0, 0.06), inset -4px -4px 8px rgba(255, 255, 255, 0.5);
+  
+  /* Status Colors */
+  --success: #10b981;
+  --warning: #f59e0b;
+  --error: #dc2626;
+  --error-container: #fee2e2;
+  
+  /* Transitions & Sizing */
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 9999px;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root.dark-theme {
+  --bg-dark: #1e1e24;
+  --bg-card: #1e1e24;
+  --surface: #1e1e24;
+  
+  --text-main: #e8eaf0;
+  --text-muted: #a0a4b8;
+  
+  --shadow-raised: 6px 6px 12px rgba(0, 0, 0, 0.4), -6px -6px 12px rgba(255, 255, 255, 0.05);
+  --shadow-inset: inset 4px 4px 8px rgba(0, 0, 0, 0.4), inset -4px -4px 8px rgba(255, 255, 255, 0.05);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background: var(--bg-dark);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Base Neomorphic Components */
+
+.neo-raised {
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-md);
+  border: none;
+}
+
+.neo-inset {
+  background: var(--surface);
+  box-shadow: var(--shadow-inset);
+  border-radius: var(--radius-md);
+  border: none;
+}
+
+.btn-primary {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-raised);
+  border: none;
+  padding: 0.85rem 1.75rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+
+.btn-primary:active {
+  box-shadow: var(--shadow-inset);
+  transform: scale(0.98);
+}
+
+.btn-primary:hover:not(:active) {
+  color: var(--primary-hover);
+}
+
+.input-field {
+  background: var(--surface);
+  box-shadow: var(--shadow-inset);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  color: var(--text-main);
+  width: 100%;
+  outline: none;
+  transition: var(--transition);
+  font-size: 0.95rem;
+}
+
+.glass-card {
+  /* Overriding old glass-card to be neo-raised */
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  transition: var(--transition);
+}
+
+/* Sidebar/Nav polish */
+.neo-nav {
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  border-radius: 0 0 24px 24px;
+}
+
+/* Responsive Utilities */
+@media (max-width: 600px) {
+  .stack-mobile {
+    grid-template-columns: 1fr !important;
+  }
+  .flex-stack-mobile {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .hide-mobile {
+    display: none !important;
+  }
+  .full-width-mobile {
+    width: 100% !important;
+  }
+  .grid-2-mobile {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}
+
+/* Bottom Navigation Alignment Polish */
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 2px;
+  min-width: 0;
+  text-align: center;
+  transition: var(--transition);
+}
+
+.nav-item span {
+  display: block;
+  width: 100%;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 3px;
+  font-size: 0.68rem;
+}
+
+.nav-item.active {
+  color: var(--primary) !important;
+}
+
+.nav-item.active svg {
+  transform: translateY(-1px);
+}
+
+/* Select and Date Inputs Alignment & Premium Appearance */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg fill='%236366f1' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/><path d='M0 0h24v24H0z' fill='none'/></svg>") !important;
+  background-repeat: no-repeat !important;
+  background-position: calc(100% - 16px) 50% !important;
+  padding-right: 2.75rem !important;
+  cursor: pointer;
+}
+
+input[type="date"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.15rem;
+  line-height: 1.25;
+}

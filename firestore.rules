@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==================== HELPERS ====================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && getUserData().role == 'admin';
+    }
+
+    function isManager() {
+      return isAuthenticated() && (getUserData().role == 'manager' || getUserData().role == 'admin');
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function matchesAuth(data) {
+      return data.userId == request.auth.uid;
+    }
+
+    // Field has not changed between current and incoming document
+    function isUnchanged(field) {
+      return !(field in request.resource.data)
+          || (request.resource.data[field] == resource.data[field]);
+    }
+
+    // Document is locked (attached to a submitted claim)
+    function isLocked() {
+      return resource.data.status == 'claimed';
+    }
+
+    // ==================== USERS ====================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isManager();
+
+      // Users can only self-register as 'employee'
+      allow create: if isOwner(userId)
+                    && request.resource.data.role == 'employee'
+                    && request.resource.data.uid == request.auth.uid;
+
+      // Users cannot escalate their own role; admins can update anything
+      allow update: if isAdmin()
+                    || (isOwner(userId)
+                        && isUnchanged('role')
+                        && isUnchanged('uid'));
+
+      allow delete: if isAdmin();
+    }
+
+    // ==================== TRIPS ====================
+
+    match /trips/{tripId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
+                  || isManager();
+
+      // Create: must belong to authenticated user, distance must be non-negative
+      allow create: if isAuthenticated()
+                    && matchesAuth(request.resource.data)
+                    && request.resource.data.distance is number
+                    && request.resource.data.distance >= 0;
+
+      // Update/Delete: blocked if claimed (locked); admins can always edit
+      allow update: if isAdmin()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && (!isLocked() || (isLocked() && request.resource.data.status == 'completed' && (!('claimId' in request.resource.data) || request.resource.data.claimId == null))));
+
+      allow delete: if isAdmin()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && !isLocked());
+    }
+
+    // ==================== EXPENSES ====================
+
+    match /expenses/{expenseId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
+                  || isManager();
+
+      allow create: if isAuthenticated()
+                    && matchesAuth(request.resource.data)
+                    && request.resource.data.amount is number
+                    && request.resource.data.amount > 0;
+
+      // Locked once claimed — only admins can modify after that
+      allow update: if isAdmin()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && (!isLocked() || (isLocked() && request.resource.data.status == 'pending' && (!('claimId' in request.resource.data) || request.resource.data.claimId == null))));
+
+      allow delete: if isAdmin()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && !isLocked());
+    }
+
+    // ==================== CLAIMS ====================
+
+    match /claims/{claimId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
+                  || isManager();
+
+      // Create: must be own claim, must start as 'pending'
+      allow create: if isAuthenticated()
+                    && matchesAuth(request.resource.data)
+                    && request.resource.data.status == 'pending';
+
+      // Employees can only update their own PENDING claims (not status field)
+      // Managers/admins can update status, add comments, etc.
+      allow update: if isManager()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && (
+                          (resource.data.status == 'pending' && isUnchanged('status'))
+                          || (resource.data.status == 'rejected' && request.resource.data.status == 'pending')
+                        ));
+
+      // Employees can delete their own pending claims; admins can always delete
+      allow delete: if isAdmin()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && resource.data.status == 'pending');
+    }
+
+    // ==================== APPROVAL REQUESTS ====================
+
+    match /approvalRequests/{requestId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
+                  || isManager();
+      
+      allow create: if isAuthenticated()
+                    && request.resource.data.userId == request.auth.uid;
+      
+      allow update: if isManager()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && (resource.data.status == 'pending' || (resource.data.status == 'approved' && resource.data.isUsed == false)));
+      
+      allow delete: if isAdmin()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && (resource.data.status == 'pending' || resource.data.status == 'rejected'));
+    }
+
+    // ==================== NOTIFICATIONS ====================
+
+    match /notifications/{notificationId} {
+      allow read, update: if (isAuthenticated() && resource.data.userId == request.auth.uid)
+                          || (isManager() && resource.data.recipientRole == 'admin');
+      allow create: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+
+    // ==================== AUDIT LOGS ====================
+    // Write-only for all authenticated users; read-only for admins
+    match /auditLogs/{logId} {
+      allow create: if isAuthenticated();
+      allow read:   if isAdmin();
+      allow update, delete: if false; // immutable
+    }
+
+    // ==================== POLICY CONFIGS ====================
+    // Only admins can write; managers can read
+    match /policies/{policyId} {
+      allow read:   if isManager();
+      allow write:  if isAdmin();
+    }
+  }
+}

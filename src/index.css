@@ -1,0 +1,41 @@
+@import './styles/tokens.css';
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--bg-dark);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Remove or simplify the overlay if it's not part of the Silk design */
+.bg-overlay {
+  display: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Global scrollbar for Neomorphic feel */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-dark);
+  box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05), inset -2px -2px 5px rgba(255,255,255,0.5);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #dfe1e8;
+}
